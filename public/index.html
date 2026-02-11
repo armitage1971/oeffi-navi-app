@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Deutschlandweite ÖPNV Navigation mit Echtzeit-Daten - funktioniert überall in Deutschland">
+    <meta name="theme-color" content="#667eea">
+    <link rel="manifest" href="/manifest.json">
+    <title>Öffi-Navi Deutschland - Überall in Deutschland</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 20px 20px 0 0;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .badge {
+            display: inline-block;
+            background: #10b981;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-top: 10px;
+            font-weight: 600;
+        }
+
+        .main-card {
+            background: white;
+            border-radius: 0 0 20px 20px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        .search-section {
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            color: #374151;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 2px solid #e5e7eb;
+            border-top: none;
+            border-radius: 0 0 12px 12px;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+        }
+
+        .suggestions.active {
+            display: block;
+        }
+
+        .suggestion-item {
+            padding: 12px 15px;
+            cursor: pointer;
+            border-bottom: 1px solid #f3f4f6;
+            transition: background 0.2s;
+        }
+
+        .suggestion-item:hover {
+            background: #f9fafb;
+        }
+
+        .suggestion-item:last-child {
+            border-bottom: none;
+        }
+
+        .suggestion-name {
+            font-weight: 600;
+            color: #111827;
+        }
+
+        .suggestion-details {
+            font-size: 12px;
+            color: #6b7280;
+            margin-top: 2px;
+        }
+
+        .swap-button {
+            position: absolute;
+            right: -40px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: #667eea;
+            border: none;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            color: white;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .swap-button:hover {
+            background: #5568d3;
+            transform: translateY(-50%) rotate(180deg);
+        }
+
+        .search-button {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+
+        .search-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .search-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .results {
+            margin-top: 30px;
+        }
+
+        .journey-card {
+            background: #f9fafb;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border: 2px solid #e5e7eb;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .journey-card:hover {
+            border-color: #667eea;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        }
+
+        .journey-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .journey-time {
+            font-size: 24px;
+            font-weight: 700;
+            color: #111827;
+        }
+
+        .journey-duration {
+            background: #667eea;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .journey-route {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .journey-station {
+            flex: 1;
+            font-size: 14px;
+            color: #374151;
+        }
+
+        .journey-arrow {
+            color: #9ca3af;
+        }
+
+        .journey-details {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .journey-badge {
+            background: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            color: #374151;
+            border: 1px solid #e5e7eb;
+        }
+
+        .delay {
+            color: #ef4444;
+            font-weight: 600;
+        }
+
+        .ontime {
+            color: #10b981;
+            font-weight: 600;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6b7280;
+        }
+
+        .spinner {
+            border: 3px solid #f3f4f6;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fee2e2;
+            border: 2px solid #ef4444;
+            color: #991b1b;
+            padding: 15px;
+            border-radius: 12px;
+            margin-top: 15px;
+        }
+
+        .leg {
+            display: flex;
+            gap: 15px;
+            padding: 15px 0;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .leg:last-child {
+            border-bottom: none;
+        }
+
+        .leg-icon {
+            width: 40px;
+            height: 40px;
+            background: #667eea;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .leg-content {
+            flex: 1;
+        }
+
+        .leg-line {
+            font-weight: 600;
+            color: #111827;
+            margin-bottom: 5px;
+        }
+
+        .leg-time {
+            color: #6b7280;
+            font-size: 14px;
+        }
+
+        .leg-stations {
+            margin-top: 8px;
+            font-size: 13px;
+            color: #374151;
+        }
+
+        @media (max-width: 640px) {
+            .swap-button {
+                right: 10px;
+                top: auto;
+                bottom: -50px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚆 Öffi-Navi Deutschland</h1>
+            <p>Echtzeit ÖPNV-Navigation für ganz Deutschland</p>
+            <span class="badge">✅ Deutschlandweit verfügbar</span>
+        </div>
+
+        <div class="main-card">
+            <div class="search-section">
+                <div class="input-group" style="position: relative;">
+                    <label for="from">Von</label>
+                    <input type="text" id="from" placeholder="z.B. Berlin Hbf, Hamburg, München...">
+                    <div class="suggestions" id="from-suggestions"></div>
+                    <button class="swap-button" onclick="swapLocations()">⇅</button>
+                </div>
+
+                <div class="input-group">
+                    <label for="to">Nach</label>
+                    <input type="text" id="to" placeholder="z.B. Frankfurt, Köln, Stuttgart...">
+                    <div class="suggestions" id="to-suggestions"></div>
+                </div>
+
+                <button class="search-button" onclick="searchJourneys()" id="search-btn">
+                    🔍 Verbindungen suchen
+                </button>
+            </div>
+
+            <div class="results" id="results"></div>
+        </div>
+    </div>
+
+    <script>
+        let fromLocation = null;
+        let toLocation = null;
+        let searchTimeout = null;
+
+        function setupLocationSearch(inputId, suggestionsId, locationVar) {
+            const input = document.getElementById(inputId);
+            const suggestionsDiv = document.getElementById(suggestionsId);
+
+            input.addEventListener('input', function() {
+                clearTimeout(searchTimeout);
+                const query = this.value.trim();
+
+                if (query.length < 2) {
+                    suggestionsDiv.classList.remove('active');
+                    return;
+                }
+
+                searchTimeout = setTimeout(async () => {
+                    try {
+                        const response = await fetch(`/api/locations?q=${encodeURIComponent(query)}`);
+                        const locations = await response.json();
+
+                        if (locations.length === 0) {
+                            suggestionsDiv.innerHTML = '<div class="suggestion-item">Keine Ergebnisse gefunden</div>';
+                            suggestionsDiv.classList.add('active');
+                            return;
+                        }
+
+                        suggestionsDiv.innerHTML = locations
+                            .filter(loc => loc.type === 'station' || loc.type === 'stop')
+                            .slice(0, 5)
+                            .map(loc => `
+                                <div class="suggestion-item" onclick="selectLocation('${inputId}', '${loc.id}', '${loc.name}', '${locationVar}')">
+                                    <div class="suggestion-name">${loc.name}</div>
+                                    ${loc.location ? `<div class="suggestion-details">${loc.location.latitude.toFixed(4)}, ${loc.location.longitude.toFixed(4)}</div>` : ''}
+                                </div>
+                            `).join('');
+
+                        suggestionsDiv.classList.add('active');
+                    } catch (error) {
+                        console.error('Fehler bei der Standortsuche:', error);
+                    }
+                }, 300);
+            });
+
+            document.addEventListener('click', function(e) {
+                if (!suggestionsDiv.contains(e.target) && e.target !== input) {
+                    suggestionsDiv.classList.remove('active');
+                }
+            });
+        }
+
+        function selectLocation(inputId, id, name, locationVar) {
+            document.getElementById(inputId).value = name;
+            document.getElementById(inputId + '-suggestions').classList.remove('active');
+
+            if (locationVar === 'from') {
+                fromLocation = { id, name };
+            } else {
+                toLocation = { id, name };
+            }
+        }
+
+        function swapLocations() {
+            const fromInput = document.getElementById('from');
+            const toInput = document.getElementById('to');
+
+            const tempValue = fromInput.value;
+            fromInput.value = toInput.value;
+            toInput.value = tempValue;
+
+            const tempLocation = fromLocation;
+            fromLocation = toLocation;
+            toLocation = tempLocation;
+        }
+
+        async function searchJourneys() {
+            if (!fromLocation || !toLocation) {
+                alert('Bitte wähle Start- und Zielort aus den Vorschlägen');
+                return;
+            }
+
+            const resultsDiv = document.getElementById('results');
+            const searchBtn = document.getElementById('search-btn');
+
+            searchBtn.disabled = true;
+            resultsDiv.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Suche Verbindungen...</p>
+                </div>
+            `;
+
+            try {
+                const response = await fetch(`/api/journeys?from=${fromLocation.id}&to=${toLocation.id}&results=5`);
+                const data = await response.json();
+
+                if (!data.journeys || data.journeys.length === 0) {
+                    resultsDiv.innerHTML = '<div class="error">Keine Verbindungen gefunden</div>';
+                    searchBtn.disabled = false;
+                    return;
+                }
+
+                resultsDiv.innerHTML = data.journeys.map(journey => {
+                    const departure = new Date(journey.legs[0].departure);
+                    const arrival = new Date(journey.legs[journey.legs.length - 1].arrival);
+                    const duration = Math.round((arrival - departure) / 60000);
+                    const hours = Math.floor(duration / 60);
+                    const minutes = duration % 60;
+
+                    const delay = journey.legs[0].departureDelay || 0;
+
+                    return `
+                        <div class="journey-card" onclick="toggleDetails(this)">
+                            <div class="journey-header">
+                                <div class="journey-time">
+                                    ${departure.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}
+                                    →
+                                    ${arrival.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}
+                                </div>
+                                <div class="journey-duration">${hours}h ${minutes}min</div>
+                            </div>
+
+                            <div class="journey-route">
+                                <div class="journey-station">${fromLocation.name}</div>
+                                <div class="journey-arrow">→</div>
+                                <div class="journey-station">${toLocation.name}</div>
+                            </div>
+
+                            <div class="journey-details">
+                                <div class="journey-badge">${journey.legs.length} Verbindung${journey.legs.length > 1 ? 'en' : ''}</div>
+                                ${delay > 0 ? 
+                                    `<div class="journey-badge delay">+${delay} Min Verspätung</div>` :
+                                    '<div class="journey-badge ontime">✓ Pünktlich</div>'
+                                }
+                            </div>
+
+                            <div style="display: none; margin-top: 20px;" class="journey-legs">
+                                ${journey.legs.map(leg => `
+                                    <div class="leg">
+                                        <div class="leg-icon">${getLegIcon(leg)}</div>
+                                        <div class="leg-content">
+                                            <div class="leg-line">
+                                                ${leg.line ? leg.line.name : 'Fußweg'}
+                                                ${leg.direction ? ` → ${leg.direction}` : ''}
+                                            </div>
+                                            <div class="leg-time">
+                                                ${new Date(leg.departure || leg.departureTime).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}
+                                                -
+                                                ${new Date(leg.arrival || leg.arrivalTime).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}
+                                            </div>
+                                            <div class="leg-stations">
+                                                ${leg.origin.name} → ${leg.destination.name}
+                                            </div>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                searchBtn.disabled = false;
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="error">Fehler: ${error.message}</div>`;
+                searchBtn.disabled = false;
+            }
+        }
+
+        function getLegIcon(leg) {
+            if (leg.walking) return '🚶';
+            if (!leg.line) return '🚶';
+
+            const product = leg.line.product;
+            if (product === 'nationalExpress') return 'ICE';
+            if (product === 'national') return 'IC';
+            if (product === 'regionalExp') return 'RE';
+            if (product === 'regional') return 'RB';
+            if (product === 'suburban') return 'S';
+            if (product === 'subway') return 'U';
+            if (product === 'tram') return '🚊';
+            if (product === 'bus') return '🚌';
+
+            return leg.line.name || '🚇';
+        }
+
+        function toggleDetails(card) {
+            const details = card.querySelector('.journey-legs');
+            if (details.style.display === 'none') {
+                details.style.display = 'block';
+            } else {
+                details.style.display = 'none';
+            }
+        }
+
+        setupLocationSearch('from', 'from-suggestions', 'from');
+        setupLocationSearch('to', 'to-suggestions', 'to');
+    </script>
+</body>
+</html>
